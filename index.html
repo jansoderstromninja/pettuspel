@@ -77,6 +77,7 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 #go{width:100%;min-height:58px;margin-top:14px;position:sticky;bottom:-10px;box-shadow:0 0 0 10px var(--blue);border-radius:12px;background:var(--yellow);color:var(--ink);font-size:22px;font-weight:900}
 #mapbox{margin-top:14px;padding-top:12px;border-top:2px solid #ffffff40;font-size:15px}
 #mapbox button{min-height:44px;border-radius:10px;background:#fff;color:var(--blue);padding:0 14px;margin:0 6px 6px 0}
+#ver{font-weight:700}#newver{width:100%;min-height:46px;border-radius:10px;background:var(--yellow);color:var(--ink);margin:0 0 12px}
 #err{color:var(--yellow);font-weight:700}
 #menu a{color:#fff}
 #result{font-weight:900;font-size:20px;background:var(--yellow);color:var(--ink);border-radius:10px;padding:10px 12px;margin:0 0 12px}
@@ -86,6 +87,7 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 </style>
 <main id="menu">
   <div id="result" hidden></div>
+  <button id="newver" hidden>Ny version finns. Ladda om</button>
   <h1>Hinn till Pettufärjan</h1>
   <p id="intro">Laddar ön …</p>
   <div id="opts" hidden>
@@ -99,7 +101,7 @@ button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
     <h2>Ljus</h2><div class="row" id="light"><button class="opt" data-v="real">Som på Pettu nu</button><button class="opt" data-v="day">Alltid dag</button></div></details>
     <button id="go">Kör</button>
     <p id="keys" style="margin:10px 0 0">Piltangenter eller WASD kör. Mellanslag är handbroms, H tutar, R ställer dig på vägen, C byter kamera.</p>
-    <div id="mapbox"><p id="mapinfo"></p><button id="load">Läs in karta (.osm)</button><button id="demo" hidden>Till den inbyggda kartan</button><input type="file" id="file" hidden><div id="err" role="alert"></div></div>
+    <div id="mapbox"><p id="ver"></p><p id="mapinfo"></p><button id="load">Läs in karta (.osm)</button><button id="demo" hidden>Till den inbyggda kartan</button><input type="file" id="file" hidden><div id="err" role="alert"></div></div>
   </div>
 </main>
 
@@ -827,6 +829,10 @@ const touchOn=()=>document.body.classList.add('touch');if(coarse)touchOn();addEv
  s.addEventListener('pointermove',e=>{if(e.pointerId===id)set(clamp((e.clientX-ox)/58,-1,1))});for(const t of['pointerup','pointercancel','lostpointercapture'])s.addEventListener(t,e=>{if(e.pointerId===id){id=null;set(0)}});
  for(const[i,n]of[['gas','gas'],['brake','brake']]){const b=$(i);b.addEventListener('pointerdown',e=>{pad[n]=1;b.classList.add('on');b.setPointerCapture?.(e.pointerId);e.preventDefault()});for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>{pad[n]=0;b.classList.remove('on')})}}
 addEventListener('contextmenu',e=>e.preventDefault());
+/* version: höj VERSION här och i version.json varje gång spelet uppdateras */
+const VERSION=3,VDATE='27/12/2026';$('ver').textContent=`Version ${VERSION}, ${VDATE}`;$('newver').onclick=()=>location.reload();
+async function checkVersion(){try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)return;const v=(await q.json()).version;if(v>VERSION){$('newver').textContent=`Version ${Number(v)} finns. Ladda om`;$('newver').hidden=false}}catch{}}
+addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setInterval(checkVersion,6e5);checkVersion();
 /* karta från fil */
 function useMap(m){buildWorld(m);setMine(store.get('stuga'));G.start=opts.start<0&&W.mine?-1:Math.min(W.starts.length-1,opts.start>=0?opts.start:W.starts.length>>1);opts.start=G.start;G.state='menu';putStart();draw()}
 $('load').onclick=()=>$('file').click();

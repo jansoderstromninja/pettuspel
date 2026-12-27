@@ -21,8 +21,17 @@ Ett litet 3D-körspel i webbläsaren. Du kör på Pettus riktiga vägar och för
 - `index.html`: hela spelet
 - `pettu.json`: vägar, hus, stränder och bryggor
 - `hojd.json`: höjder i ett 8-metersrutnät
+- `version.json`: senaste versionsnumret, så att spelet kan säga till när det finns en nyare version
 
 Spelet behöver ingen byggprocess. Öppna det via en webbserver, till exempel tillägget Live Server i VS Code. Om du öppnar filen direkt från disken kan kartan inte läsas in.
+
+## Versioner
+
+Höj numret både i `VERSION` i `index.html` och i `version.json` vid varje uppdatering.
+
+- **3** (27/12/2026): versionsnummer i menyn och besked när en ny version finns
+- **2** (27/12/2026): färjans klaffar rör sig, gatlampor vid båda färjfästena
+- **1** (27/12/2026): första versionen på nätet
 
 ## Datakällor
 
