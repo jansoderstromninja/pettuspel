@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Hinn till Pettufärjan</title>
 <meta name="claude:search" content="Arkadspel i 3D där man kör bil på en skärgårdsö och försöker hinna till den gula färjan innan den går. Har fri körning, flera startpunkter, minikarta, styrning med tangentbord och touch, och kan läsa in en riktig karta från OpenStreetMap (.osm). Körspel, färjespel, bilspel, Pettu.">
+<meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
 <style>
@@ -294,11 +295,11 @@ sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.c
 const sky=new T.Mesh(new T.SphereGeometry(6000,24,14),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{s:{value:SUN},h:{value:HAZE},q:{value:TOP},n1:{value:NOISE},t:WT,k:{value:1},cv:{value:.4},fo:{value:0}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec3 d;uniform vec3 s,h,q;uniform sampler2D n1;uniform float t,k,cv,fo;void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(h,q,pow(smoothstep(0.,.75,y),.62));float a=max(dot(n,s),0.);c+=vec3(1.,.72,.38)*(pow(a,9.)*.28*smoothstep(-.2,.05,s.y)+pow(a,900.)*3.*smoothstep(-.02,.0,n.y));vec2 p=n.xz/(max(n.y,0.)+.16);float e=texture2D(n1,p*.047+t*.00022).g*.55+texture2D(n1,p*.13+vec2(.3,.1)+t*.00035).a*.3+texture2D(n1,p*.41+t*.0005).g*.15;float e2=texture2D(n1,(p+s.xz*.12)*.047+t*.00022).g*.55+texture2D(n1,(p+s.xz*.12)*.13+vec2(.3,.1)+t*.00035).a*.3+.075;float th=mix(.74,.16,cv);float m=smoothstep(th,th+.22,e)*smoothstep(.015,.2,n.y);vec3 w=mix(vec3(.62,.67,.74),vec3(1.),clamp(.62+(e-e2)*3.2,0.,1.));w=mix(w*k,h*1.12,.42*(1.-smoothstep(.05,.5,n.y))+.16);w*=1.-.38*smoothstep(.6,1.,cv);c=mix(c,w,m*.94);c=mix(c,h,max(fo,(1.-smoothstep(.0,.35,n.y))*fo*1.6));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'}));
 sky.renderOrder=-1;scene.add(sky);
-const water=new T.Mesh(new T.PlaneGeometry(12000,12000).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:{t:{value:0},f0:{value:1},k:{value:1},s:{value:SUN},h:{value:HAZE}},vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-  fragmentShader:`varying vec3 w;uniform float t,k,f0;uniform vec3 s,h;void main(){vec3 v=cameraPosition-w;float d=length(v);v/=d;vec2 p=w.xz;float r=1./(1.+d*.006);
+const water=new T.Mesh(new T.PlaneGeometry(12000,12000).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:{t:{value:0},L:{value:[new T.Vector4,new T.Vector4,new T.Vector4]},f0:{value:1},k:{value:1},s:{value:SUN},h:{value:HAZE}},vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+  fragmentShader:`varying vec3 w;uniform vec4 L[3];uniform float t,k,f0;uniform vec3 s,h;void main(){vec3 v=cameraPosition-w;float d=length(v);v/=d;vec2 p=w.xz;float r=1./(1.+d*.006);
   vec2 g=vec2(cos(p.x*.55+p.y*.21+t*1.3)+cos(p.x*.23-p.y*.41+t*.9)*1.3+cos(p.x*1.3+p.y*1.1-t*2.)*.6,cos(p.y*.62-p.x*.17+t*1.1)+cos(p.y*.27+p.x*.33-t*.8)*1.3+cos(p.y*1.2-p.x*1.4+t*2.2)*.6)*.045*r;
   vec3 n=normalize(vec3(g.x,1.,g.y));float f=pow(1.-max(dot(n,v),0.),4.);vec3 c=mix(vec3(.025,.13,.19)*k,mix(h,vec3(.42,.60,.71)*k,.5),clamp(f*1.1+.06,0.,1.));
-  float a=max(dot(reflect(-v,n),s),0.);c+=vec3(1.,.8,.5)*(pow(a,220.)*1.6+pow(a,18.)*.18)*smoothstep(-.03,.03,s.y);c=mix(c,h,smoothstep(500.*f0,3600.*f0,d));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`}));
+  float a=max(dot(reflect(-v,n),s),0.);c+=vec3(1.,.8,.5)*(pow(a,220.)*1.6+pow(a,18.)*.18)*smoothstep(-.03,.03,s.y);for(int i=0;i<3;i++){vec4 q=L[i];if(q.w>0.){vec3 o=q.xyz-w;float e=length(o);c+=vec3(1.,.8,.5)*q.w*(pow(max(dot(reflect(-v,n),o/e),0.),70.)*1.5/(1.+e*.012)+.22/(1.+e*e*.012));}}c=mix(c,h,smoothstep(500.*f0,3600.*f0,d));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`}));
 scene.add(water);
 
 /* träd med riktiga grenar nära bilen, och bilder av samma träd på långt håll */
@@ -345,15 +346,20 @@ const DECK=1.35,FL=34,FW=11,ferry=new T.Group;
 {const b=new Build,y=col('#ffcb0f'),dk=col('#555c61'),w=col('#fff'),k=col('#22303b'),re=col('#c8321f');
  b.box(ID,0,.35,0,FW,1.7,FL-8,y);b.box(ID,0,DECK-.08,0,FW-1,.12,FL-8,dk);b.box(ID,0,-.35,0,FW+.1,.5,FL-7.6,re);
  for(const s of[-1,1]){b.box(ID,s*(FW/2-.2),DECK+.55,0,.4,1.1,FL-8,y);for(let i=-5;i<=5;i++)b.box(ID,s*(FW/2-.2),DECK+1.35,i*2.4,.1,.6,.1,w);b.box(ID,s*(FW/2-.2),DECK+1.65,0,.1,.08,FL-9,w);
-  b.box(ID,0,DECK-.2,s*(FL/2-1.9),7.4,.18,4.3,dk);b.box(ID,3.5,DECK+.1,s*(FL/2-1.9),.25,.5,4.2,y);b.box(ID,-3.5,DECK+.1,s*(FL/2-1.9),.25,.5,4.2,y)}
+}
  for(let i=-4;i<4;i++)b.box(ID,0,DECK-.005,i*3+1.5,.16,.02,1.6,w);
  const X=FW/2+.9;b.box(ID,X,DECK+1.1,0,2,3.6,3,y);b.box(ID,X,DECK+3,0,2.8,.2,4.6,dk);b.box(ID,X,DECK+3.6,0,2.4,1,3.2,y);b.box(ID,X,DECK+4.6,0,2.5,1.05,3.3,k);for(const a of[-1,1])for(const d of[-1,1])b.box(ID,X+a*1.2,DECK+4.6,d*1.6,.16,1.1,.16,y);b.box(ID,X,DECK+5.25,0,3,.24,3.9,y);
  const sp=new T.SphereGeometry(1,10,8);b.geom(new T.CylinderGeometry(1,1,1,12),X,DECK+5.75,.5,.6,.55,.6,w);b.box(ID,X-.6,DECK+7,-1.2,.14,3.6,.14,k);b.geom(sp,X-.6,DECK+7.4,-1.2,.45,.45,.45,k);b.box(ID,X-.6,DECK+8.5,-1.2,1.5,.08,.08,k);for(const d of[-1,1])for(const a of[-1,1])b.box(ID,X+a*1.35,DECK+3.5,d*2.2,.06,.9,.06,y);
  b.box(ID,-(FW/2+.2),DECK+2.2,9,.16,3.4,.16,k);b.box(ID,-(FW/2-.9),DECK+3.85,9,2.3,.14,.14,k);b.box(ID,-(FW/2+.2),DECK+2.2,-9,.16,3.4,.16,k);b.box(ID,-(FW/2-.9),DECK+3.85,-9,2.3,.14,.14,k);b.box(ID,FW/2+.9,.2,0,2.8,1.4,5.2,y);
  const m=new T.Mesh(b.done(),paint);m.castShadow=m.receiveShadow=true;ferry.add(m);lamp.position.set(2,DECK+6,0);ferry.add(lamp);scene.add(ferry)}
+/* klaffarna: flaps[0] mot Pettu, flaps[1] mot Utö. FP är 0 nere, 1 uppe */
+const flaps=[-1,1].map(q=>{const g=new T.Group,b=new Build,dk=col('#555c61'),y=col('#ffcb0f');b.box(ID,0,-.06,q*2.15,7.4,.16,4.3,dk);b.box(ID,0,-.17,q*2.1,6.9,.08,4,y);for(const e of[-1,1])b.box(ID,e*3.55,.16,q*2.1,.22,.5,4.1,y);for(let i=0;i<8;i++)b.box(ID,-3.24+i*.925,.03,q*4.2,.925,.05,.2,col(i%2?'#fff':'#c8321f'));for(let i=1;i<6;i++)b.box(ID,0,.035,q*i*.68,6.8,.04,.07,col('#3f464b'));
+  const m=new T.Mesh(b.done(),paint);m.castShadow=m.receiveShadow=true;g.add(m);g.position.set(0,DECK-.04,q*(FL/2-4));ferry.add(g);return g}),FP=[0,1];
+function moveFlaps(dt){const home=G.fs<.5,far=G.fs>W.F.travel-.6,go=G.fstate==='leaving',a=[home&&!go&&!G.soon?0:1,far&&!G.back?0:1];for(const i of[0,1]){FP[i]+=clamp(a[i]-FP[i],-dt/2.4,dt/2.4);const e=smooth(0,1,FP[i])*1.08;flaps[i].rotation.x=i?-e:e}}
 const boom=new T.Group;{const b=new Build;for(let i=0;i<7;i++)b.box(ID,-.5-i,0,0,1,.16,.1,col(i%2?'#fff':'#c8321f'));boom.add(new T.Mesh(b.done(),paint))}
 
 /* damm och skvätt */
+const bulbMat=new T.MeshBasicMaterial({color:'#dfe3e4'}),haloMat=(()=>{const v=document.createElement('canvas');v.width=v.height=128;const g=v.getContext('2d'),f=g.createRadialGradient(64,64,0,64,64,64);f.addColorStop(0,'rgba(255,236,200,1)');f.addColorStop(.06,'rgba(255,226,175,.75)');f.addColorStop(.22,'rgba(255,205,140,.22)');f.addColorStop(.55,'rgba(255,190,120,.06)');f.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=f;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(v);t.colorSpace=T.SRGBColorSpace;return new T.SpriteMaterial({map:t,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false,opacity:0})})(),street=new T.PointLight('#ffdcaa',0,44,1);scene.add(street);
 const SOFT=(()=>{const v=document.createElement('canvas');v.width=v.height=64;const g=v.getContext('2d');for(let i=0;i<26;i++){const a=hash(i,1,300)*6.28,q=hash(i,2,300)*13,x=32+Math.cos(a)*q,y=32+Math.sin(a)*q,w=9+hash(i,3,300)*9,f=g.createRadialGradient(x,y,0,x,y,w);f.addColorStop(0,'rgba(255,255,255,.16)');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.fillRect(0,0,64,64)}const t=new T.CanvasTexture(v);t.colorSpace=T.SRGBColorSpace;return t})(),PN=90,puff=[],pm=new T.InstancedMesh(new T.PlaneGeometry(2.6,2.6),new T.MeshLambertMaterial({map:SOFT,transparent:true,opacity:.34,depthWrite:false}),PN);pm.frustumCulled=false;scene.add(pm);
 for(let i=0;i<PN;i++){puff.push({l:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:1});pm.setColorAt(i,col('#d8c7a5'))}let pi=0;
 const spray=(x,y,z,vx,vy,vz,s,l,c)=>{Object.assign(puff[pi],{x,y,z,vx,vy,vz,s,l,L:l});pm.setColorAt(pi,c);pm.instanceColor.needsUpdate=true;pi=(pi+1)%PN};
@@ -484,11 +490,16 @@ function buildWorld(map){
       b.box(M,ww/2+.8,.32,-1,.45,.08,1.9,col('#a08a6c'));for(const e of[-.8,.8])b.box(M,ww/2+.8,.1,-1+e,.4,.44,.1,col('#6e5c46'));
       const cv=document.createElement('canvas');cv.width=256;cv.height=56;const q=cv.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,256,56);q.fillStyle='#10223a';q.font='900 38px Overpass,sans-serif';q.textAlign='center';q.fillText(sg[0],128,41);const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(1.9,.42),new T.MeshLambertMaterial({map:tx}));m.position.set(...M(ww/2+.09,2.5,-.2));m.rotation.y=k.a+Math.PI/2;g.add(m)}}
   const pb=HB('post'),or=col('#e2692a');for(const s of segs)if(hash(Math.round(s.a[0]),Math.round(s.a[2]),70)<.13&&w.shore(s.a[0],s.a[2])>3){const dx=(s.b[0]-s.a[0])/s.l,dz=(s.b[2]-s.a[2])/s.l;for(const q of[-1,1]){const x=s.a[0]-dz*q*(s.way.w/2+1.1),z=s.a[2]+dx*q*(s.way.w/2+1.1);if(w.near(x,z).d<s.way.w/2+.8)continue;pb.box(place(x,s.a[1]-.4,z,0),0,.75,0,.07,1.5,.07,or);pb.box(place(x,s.a[1]-.4,z,0),0,1.3,0,.09,.16,.09,white)}}
+  // gatlampor vid båda färjfästena
+  {const b=HB('quay'),k=col('#7d868c'),bulb=new Build;w.lamps=[];for(const[u,o]of land?[[-5.6,Math.max(-3,quay*.5-3)],[5.6,far2+4]]:[[-5.6,Math.max(-3,quay*.5-3)]]){const M=place(F.p[0],0,F.p[1],fa),q=-Math.sign(u);
+    b.box(M,u,3.2,o,.2,10.4,.2,k);b.box(M,u,.9,o,.42,1.4,.42,col('#5f686e'));b.box(M,u+q*.95,8.35,o,2,.12,.12,k);b.box(M,u+q*1.9,8.36,o,.95,.16,.4,col('#4b5358'));bulb.box(M,u+q*1.9,8.25,o,.8,.08,.32,col('#fff'));const p=M(u+q*1.9,8.1,o);w.lamps.push(new T.Vector3(...p));const z=M(u,0,o);w.posts.push({x:z[0],z:z[2],r:.2,clear:3});
+    const h=new T.Sprite(haloMat);h.position.set(...p);h.scale.setScalar(9);g.add(h)}
+   g.add(new T.Mesh(bulb.done(),bulbMat))}
   // kaj och skylt
   {const b=HB('quay'),M=place(F.p[0],0,F.p[1],fa);b.box(M,0,DECK-1.45,quay/2-3,8.4,2.7,quay+6,col('#9b9a94'));for(const s of[-1,1])b.box(M,s*4.1,DECK+.05,quay/2-2,.35,.34,quay+3,col('#ffd21a'));b.box(M,4.9,DECK+.4,-6,.3,1.5,.3,white);if(land){b.box(M,0,DECK-1.45,(far2+fend)/2,8.4,2.7,fend-far2,col('#9b9a94'));for(const s of[-1,1])b.box(M,s*4.1,DECK+.05,(far2+fend)/2,.35,.34,fend-far2-1,col('#ffd21a'))}
    boom.position.set(...M(4.9,DECK+1,-6));boom.rotation.y=fa;g.add(boom);
    const cv=document.createElement('canvas');cv.width=256;cv.height=192;const q=cv.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,256,192);q.fillStyle='#0b4fa8';q.fillRect(8,8,240,176);q.fillStyle='#fff';q.font='900 58px Overpass,sans-serif';q.textAlign='center';q.fillText('Färja',128,78);q.fillText('Lossi',128,150);
-   const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const s=new T.Mesh(new T.PlaneGeometry(2.8,2.1),new T.MeshLambertMaterial({map:tx,side:T.DoubleSide}));s.position.set(...M(-6.6,DECK+2.6,-14));s.rotation.y=fa+Math.PI;g.add(s);b.box(M,-6.6,DECK+.9,-13.95,.12,3.6,.1,col('#8a9094'))}
+   const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const s=new T.Mesh(new T.PlaneGeometry(2.8,2.1),new T.MeshLambertMaterial({map:tx}));{const k=new T.Mesh(new T.PlaneGeometry(2.8,2.1),new T.MeshLambertMaterial({color:'#9aa2a6'}));k.rotation.y=Math.PI;k.position.z=-.02;s.add(k)}s.position.set(...M(-6.6,DECK+2.6,-14));s.rotation.y=fa+Math.PI;g.add(s);b.box(M,-6.6,DECK+.9,-13.95,.12,3.6,.1,col('#8a9094'))}
   for(const[k,b]of hb){const m=new T.Mesh(b.done(),k==='glass'?glow:housePaint);m.castShadow=m.receiveShadow=true;g.add(m)}
   // minikarta
   const S=Math.min(1,1500/Math.max(x1-x0,z1-z0)),mc=document.createElement('canvas'),lc=document.createElement('canvas');mc.width=(x1-x0)*S;mc.height=(z1-z0)*S;lc.width=nx;lc.height=nz;
@@ -566,7 +577,7 @@ let lit=0;function light(t,force){if(!force&&Math.abs(t-lit)<4)return;lit=t;cons
   mixc(HAZE,PAL.hn,PAL.hd,day).lerp(PAL.hg,gold*.62);C1.copy(GREY).multiplyScalar(.03+.97*day);HAZE.lerp(C1,ov*.78);scene.fog.color.copy(HAZE);mixc(TOP,PAL.tn,PAL.td,day).lerp(PAL.tg,gold*.5);C1.copy(GREYT).multiplyScalar(.02+.98*day);TOP.lerp(C1,ov*.85);
   if(up){sun.color.copy(PAL.sw).lerp(PAL.sg,gold*.8);sun.intensity=3.1*smooth(-3,5,alt)+.25}else{sun.color.copy(PAL.moon);sun.intensity=.75}sun.intensity*=1-.88*ov;FALL.k.value=.16+.84*day;FALL.w.value=EN.wind*.06;
   hemi.color.copy(PAL.gn).lerp(PAL.gd,day);C1.setRGB(.8,.83,.86).multiplyScalar(.1+.9*day);hemi.color.lerp(C1,ov*.75*day);hemi.intensity=(.75+day*1.05)*(1+.12*ov)*(1-.12*EN.snow);hemi.groundColor.set('#77704a').lerp(PAL.gd,EN.snow*.8);water.material.uniforms.k.value=.13+.87*day;sky.material.uniforms.k.value=.1+.9*day;
-  G.dark=day*(1-.25*ov)<.62;head.intensity=G.dark?160*Math.max(.35,1-day):0;lamp.intensity=G.dark?90*(1-day):0;glow.emissiveIntensity=G.dark?1.25*(1-day*.8):0;lampMat.color.set(G.dark?'#fff3c4':'#fff6d8')}
+  G.dark=day*(1-.25*ov)<.62;head.intensity=G.dark?160*Math.max(.35,1-day):0;lamp.intensity=G.dark?90*(1-day):0;glow.emissiveIntensity=G.dark?1.25*(1-day*.8):0;lampMat.color.set(G.dark?'#fff3c4':'#fff6d8');bulbMat.color.set(G.dark?'#fff1cf':'#c9ced0');haloMat.opacity=G.dark?.95:0}
 
 /* ---------- 4c. Trafik och djur ---------- */
 const LIFE=[null,{trip:()=>1+(Math.random()<.45),free:[1100,2300],wild:[650,1500]},{trip:()=>4+(Math.random()*3|0),free:[250,600],wild:[170,420]}],ents=[],tailMat=new T.MeshBasicMaterial({color:'#b3160c'}),BK=col('#1c2126'),HUB=col('#b9bec2'),SKIN=col('#e2b48c');
@@ -694,7 +705,7 @@ let sayT=0;function say(t,s=1.8){$('msg').textContent=t;$('msg').classList.add('
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}, km=m=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 const clock=()=>G.mode==='race'&&G.dep&&G.state!=='menu'?G.dep-Math.max(0,G.left):wall();
 const PACE=[12,16,20];
-function begin(){for(const e of ents.slice())drop(e);G.on=false;setFerry(0);G.fstate='dock';G.fv=0;putStart();G.state='play';plan();G.road='';G.used=0;G.warn=0;G.rem=cur().d;G.total=G.left=Math.round(cur().d/PACE[G.tempo]*(1.35-.35*grip())+7);G.dep=nextDep(wall());light(clock(),true);
+function begin(){FP[0]=0;FP[1]=1;G.soon=G.back=false;for(const e of ents.slice())drop(e);G.on=false;setFerry(0);G.fstate='dock';G.fv=0;putStart();G.state='play';plan();G.road='';G.used=0;G.warn=0;G.rem=cur().d;G.total=G.left=Math.round(cur().d/PACE[G.tempo]*(1.35-.35*grip())+7);G.dep=nextDep(wall());light(clock(),true);
   $('menu').hidden=true;$('hud').hidden=false;$('sign').classList.remove('hurry');$('hud').classList.remove('done');sound();say(G.mode==='race'?'Färjan går '+hm(G.dep):'Klockan är '+hm(clock()),2.4);updateTrees(c.x,c.z,true)}
 function finish(win){G.state=win?'aboard':'missed';$('hud').classList.add('done');G.fstate='leaving';horn();const k='best:'+(W.map.demo?'demo':'osm')+':'+cur().name+':'+Math.round(cur().d)+(G.life===1?'':':'+G.life);
   let txt;if(win){const old=store.get(k),rec=!old||G.used<old;if(rec)store.set(k,G.used);txt=`Du hann med färjan ${hm(G.dep)} med ${fmt(G.left)} till godo. Körtid ${fmt(G.used)}${rec?', ditt bästa hittills.':`, bäst är ${fmt(old)}.`}`;say('Ombord!',3)}
@@ -707,9 +718,9 @@ function tick(dt){G.t+=dt;
     else if(on&&!G.on)say(G.fs<1?'Ombord. Avgång '+hm(nextDep(wall())):'');G.on=on}
   if(G.mode==='free'||G.state==='menu'){ // färjan följer riktiga klockan: ut, lossning, tillbaka
     const t=wall(),dp=lastDep(t),a=t-dp,gap=nextDep(dp)-dp,late=dp%DAY===TT.last-1200,tight=gap<800,X=tight?270:TT.cross,back=late?TT.lastBack-dp%DAY:tight?gap-300:X+TT.stay,Y=late||tight?270:X,e=q=>{q=clamp(q,0,1);return q<.06?q*q/.12:q>.94?1-(1-q)*(1-q)/.12:(q-.03)/.94},n=W.F.travel*(a<X?e(a/X):a<back?1:a<back+Y?1-e((a-back)/Y):0),d=n-G.fs,L=local(c.x,c.z),fu=L[0]-W.F.mid-G.fs;
-    if(G.state==='play'&&Math.abs(d)<3&&Math.abs(fu)<FL/2-4&&Math.abs(L[1])<4.9&&!c.wet){c.x+=W.F.dx*d;c.z+=W.F.dz*d}if(G.fs===0&&n>0&&G.state==='play')horn();setFerry(n);G.fstate=n<.5&&nextDep(t)-t<900?'dock':'closed'}
-  else if(G.fstate==='leaving'){G.fv=Math.min(5.5,G.fv+dt*.9);const d=Math.min(G.fv*dt,W.F.travel-G.fs);setFerry(G.fs+d);if(G.state==='aboard'){c.x+=W.F.dx*d;c.z+=W.F.dz*d}}else setFerry(G.fs);
-  step(dt);life(dt);
+    if(G.state==='play'&&Math.abs(d)<3&&Math.abs(fu)<FL/2-4&&Math.abs(L[1])<4.9&&!c.wet){c.x+=W.F.dx*d;c.z+=W.F.dz*d}if(G.fs===0&&n>0&&G.state==='play')horn();setFerry(n);G.fstate=n<.5&&nextDep(t)-t<900?'dock':'closed';G.soon=n<.5&&(nextDep(t)-t<3||a<40);G.back=a>back-3&&a<back+20}
+  else if(G.fstate==='leaving'&&FP[0]>.95){G.fv=Math.min(5.5,G.fv+dt*.9);const d=Math.min(G.fv*dt,W.F.travel-G.fs);setFerry(G.fs+d);if(G.state==='aboard'){c.x+=W.F.dx*d;c.z+=W.F.dz*d}}else setFerry(G.fs);
+  moveFlaps(dt);step(dt);life(dt);
   for(const p of puff)if(p.l>0){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=(p.L>1?11:.6)*dt}
   if(sayT>0&&(sayT-=dt)<=0)$('msg').classList.remove('on')}
 
@@ -717,6 +728,8 @@ const CAMS=[[8.2,3.1,1.5],[13.5,6,1],[-.1,1.55,1.5]];const cp=new T.Vector3,ct=n
 function view(dt){car.position.set(c.x,c.y,c.z);car.rotation.set(c.p,c.h,c.r);const lean=clamp(c.st*c.vf*.0032,-.09,.09);body.rotation.z=lean;body.position.y=Math.sin(G.t*31)*(c.k==='gravel'||c.k==='off'?.018:0)*Math.min(1,Math.abs(c.vf)/9);
   wheels.forEach(([h,w],i)=>{h.rotation.y=i<2?-c.st*.45:0;w.rotation.x=c.spin});
   const br=G.state==='play'&&(keys.ArrowDown||keys.KeyS||keys.Space||pad.brake);brakeMat.color.set(br?'#ff3a22':'#7a1008');
+  {const O=cam.position,D=W.lamps.map(p=>p.distanceTo(O)),i=D[1]<D[0]?1:0,q=water.material.uniforms.L.value,on=G.dark?1:0;street.position.copy(W.lamps[i]);street.intensity=on*85*(1-smooth(170,270,D[i]));const h=8+10*(1-smooth(300,6000,EN.vis))+4*EN.rain+3*EN.snowf;for(const o of W.group.children)if(o.isSprite)o.scale.setScalar(h*(1+o.position.distanceTo(O)/130));
+   for(let k=0;k<2;k++){const p=W.lamps[k];p?q[k].set(p.x,p.y,p.z,on):q[k].set(0,0,0,0)}q[2].set(ferry.position.x,DECK+6,ferry.position.z,lamp.intensity>0?.55:0)}
   boom.children[0].rotation.z=lerp(boom.children[0].rotation.z,G.fstate==='dock'?-1.35:0,Math.min(1,dt*2));
   if(G.state==='menu'||G.over&&G.state!=='play'){const a=G.t*.05+W.F.a+2.5,f=W.F,r=innerWidth<800?58:46;cp.set(f.x+f.dx*(f.mid+G.fs-4)+Math.sin(a)*r,13,f.z+f.dz*(f.mid+G.fs-4)+Math.cos(a)*r);ct.set(f.x+f.dx*(f.mid+G.fs-6),innerWidth<800?-31:2,f.z+f.dz*(f.mid+G.fs-6));cam.position.copy(cp);cam.lookAt(ct);cinit=false}
   else if(G.state==='aboard'){const a=W.F.a+1.1+Math.sin(G.t*.2)*.35;cp.set(c.x+Math.sin(a)*25,9,c.z+Math.cos(a)*21);cam.position.lerp(cp,Math.min(1,dt*1.6));ct.lerp(V1.set(c.x,2,c.z),Math.min(1,dt*4));cam.lookAt(ct)}
@@ -830,7 +843,7 @@ async function boot(d){size();let m=store.get('karta2');if(!m)try{const r=await 
   if(d&&d.play&&(d.start<0?W.mine:W.starts[d.start])){G.mode=d.mode;G.start=d.start;G.tempo=d.tempo;draw();begin();put(d.x,d.z,d.h);G.left=d.left;G.used=d.used}
   requestAnimationFrame(t=>{last=t;frame(t)})}
 window.claude?.hot?.snapshot?.(()=>({play:G.state==='play',mode:G.mode,start:G.start,tempo:G.tempo,x:c.x,z:c.z,h:c.h,left:G.left,used:G.used}));
-window.spel={EN,SE,weather,getWeather,engine,snd:()=>A,upd:updateTrees,openPick,setMine,PK,cur,cam,ents,addCar,addBeast,life,light,wall,deps,nextDep,hm,sunAt,setFerry,clock,G,c,tick,view,hud,begin,menu,parseOSM,useMap,get W(){return W},render:()=>R.render(scene,cam),info:R.info};
+window.spel={FP,flaps,street,ferry,EN,SE,weather,getWeather,engine,snd:()=>A,upd:updateTrees,openPick,setMine,PK,cur,cam,ents,addCar,addBeast,life,light,wall,deps,nextDep,hm,sunAt,setFerry,clock,G,c,tick,view,hud,begin,menu,parseOSM,useMap,get W(){return W},render:()=>R.render(scene,cam),info:R.info};
 if(!T)$('intro').textContent='3D-biblioteket kunde inte laddas. Ladda om sidan.';
 else if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
 }
